@@ -1,0 +1,10 @@
+.git
+.env
+data
+samples
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.venv
+frontend/src/api/schema.d.ts
