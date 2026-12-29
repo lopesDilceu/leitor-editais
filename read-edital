@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Lê um PDF com o app no ar e grava JSON e relatório em data/readings/.
+set -euo pipefail
+if [[ $# -ne 1 || ! -f $1 ]]; then
+    echo "Uso: ./read-edital caminho/do/edital.pdf" >&2
+    exit 1
+fi
+pdf=$(realpath -- "$1")
+cd -- "$(dirname -- "$(realpath -- "$0")")"
+exec docker compose exec -T app python -m app.read - --name "$(basename -- "$pdf")" < "$pdf"

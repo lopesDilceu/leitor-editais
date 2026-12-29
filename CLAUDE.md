@@ -10,6 +10,7 @@ Na dúvida, mostrar o texto original em vez de adivinhar.
 
 - Subir: `docker compose up --build -d --wait`
 - Testes do backend: `docker build --target test .` (para rodar de novo sem mudanças, `--no-cache-filter test`)
+- Ler um PDF: `./read-edital samples/x.pdf` (com o container no ar; grava em `data/readings/`)
 - Tipos e build do frontend: `docker build --target frontend .`
 - Frontend com recarga: com o container no ar na porta 8000, `cd frontend && npm install && npm run gen:api && npm run dev`
 
@@ -28,10 +29,24 @@ e esperar o OK do usuário.
   e o usuário 1000 do container não conseguiria gravar.
 - `DATA_DIR` é fixado no `compose.yaml`: é caminho interno, e um valor no `.env` impediria o app de subir.
 - Rotas `/api/*` desconhecidas devolvem JSON 404; as demais devolvem o `index.html`.
+- A leitura fica em `backend/app/reading`: `layout` (linhas, colunas, tabelas), `numbering`
+  (forma e sequência dos números), `structure` (blocos), `fidelity` e `pipeline`.
+- Um número só vira item se continuar a sequência: linhas quebradas começam com remissões
+  como "1.1.3 deste anexo". Números pulados ou fora de ordem viram avisos no relatório.
+- A fidelidade compara os blocos com o texto do PDFium, e não do pdfplumber que os gerou,
+  para um erro de extração não se repetir nos dois lados. Ela mede texto, não estrutura:
+  ao mexer na leitura, confira também títulos e tabelas dos PDFs de `samples/`.
+- `Fragment` guarda o texto de cada bloco por página. O cabeçalho repetido de uma tabela
+  sai da tabela unida, mas continua no fragmento.
+- No OCR, o que o Tesseract não vê não aparece como perda; por isso toda página lida assim
+  gera aviso. Tabelas escaneadas viram linhas de texto.
 - SQLite em modo WAL, para a API ler enquanto o worker grava.
 
 ## Regras
 
+- Código sempre em inglês: identificadores, valores internos, nomes de arquivos e de testes.
+  Só os comentários ficam em português, assim como os textos que o usuário lê.
+- Mensagens de commit em inglês.
 - Commits: nunca incluir linha de coautoria (`Co-Authored-By`) nem outra atribuição a IA.
 - Não usar PyMuPDF, LangChain, banco vetorial, Redis nem serviço pago obrigatório.
 - Testes automáticos nunca chamam IA real; usar um provedor falso.
