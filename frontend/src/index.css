@@ -1,1 +1,50 @@
 @import "tailwindcss";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-serif-4";
+
+/* O edital impresso na mesa do candidato: papel, tinta, caneta azul e marca-texto. */
+@theme {
+  /* A serifa é a voz do edital; a fonte sem serifa é a voz do aplicativo. */
+  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+
+  --color-*: initial;
+  --color-white: #fff;
+  --color-sheet: #fdfdfb;
+  --color-desk: #f3f3ef;
+  --color-fold: #dcdcd4;
+  --color-edge: #8a8b83;
+  --color-ink: #1c1d1a;
+  --color-ink-soft: #45463f;
+  --color-ink-faint: #62635b;
+  --color-pen: #1d3f9c;
+  --color-pen-deep: #142e75;
+  --color-pen-wash: #e8edf9;
+  --color-marker: #ffe45c;
+  --color-marker-wash: #fff8d1;
+  --color-stamp: #a3241c;
+  --color-stamp-wash: #fcecea;
+}
+
+@layer base {
+  body {
+    @apply bg-desk font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pen);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(28 29 26 / 0.45);
+  }
+  mark {
+    background: var(--color-marker);
+    color: inherit;
+  }
+}

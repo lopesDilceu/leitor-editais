@@ -11,6 +11,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import Settings
 from app.db import create_db_engine
+from app.documents import router as documents_router
+from app.models import Base
+from app.worker import Worker
 
 VERSION = "0.1.0"
 
@@ -35,11 +38,6 @@ def get_health(request: Request) -> Health:
     return Health(status="ok", version=VERSION)
 
 
-@router.api_route(
-    "/{path:path}",
-    methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    include_in_schema=False,
-)
 def api_not_found(path: str):
     raise HTTPException(404, "Rota não encontrada.")
 
@@ -69,7 +67,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
         app.state.settings = settings
         app.state.engine = create_db_engine(settings.database_path)
+        Base.metadata.create_all(app.state.engine)
+        app.state.worker = Worker(app.state.engine, settings.pdf_dir)
+        app.state.worker.start()
         yield
+        app.state.worker.stop()
         app.state.engine.dispose()
 
     app = FastAPI(
@@ -81,6 +83,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.include_router(router)
+    app.include_router(documents_router)
+    # Depois das rotas reais, para um endereço errado da API não devolver o HTML.
+    app.add_api_route(
+        "/api/{path:path}",
+        api_not_found,
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        include_in_schema=False,
+    )
     # No desenvolvimento quem serve a interface é o Vite.
     if (settings.static_dir / "index.html").is_file():
         _add_frontend(app, settings.static_dir)

@@ -3,15 +3,22 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-pdfjs.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-pdfjs.mjs",
     "build": "tsc --noEmit && vite build",
+    "test": "node --test \"src/**/*.test.ts\"",
     "gen:api": "openapi-typescript http://localhost:8000/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^6.0.1",
+    "@fontsource-variable/source-serif-4": "^6.0.2",
     "@tanstack/react-query": "^5.109.0",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-pdf": "^11.1.0",
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

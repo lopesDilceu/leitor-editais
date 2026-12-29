@@ -271,6 +271,24 @@ def test_clear_errors(tmp_path):
     assert_complete(read_pdf(tmp_path / "restricted.pdf"))
 
 
+def test_truncated_pdf_is_refused_and_damaged_pdf_is_reported(tmp_path):
+    pdf = Edital()
+    for _ in range(5):
+        pdf.add_page()
+        pdf.text_block(LONG * 5)
+    content = pdf.save(tmp_path / "ok.pdf").read_bytes()
+    (tmp_path / "cut.pdf").write_bytes(content[: len(content) * 2 // 3])
+    with pytest.raises(ReadingError, match="incompleto|corrompido"):
+        read_pdf(tmp_path / "cut.pdf")
+
+    broken = re.sub(rb"startxref\s+\d+", b"startxref\n7", content)
+    (tmp_path / "broken.pdf").write_bytes(broken)
+    reading = read_pdf(tmp_path / "broken.pdf")
+    assert len(reading.pages) == 5
+    assert_complete(reading)
+    assert "damaged" in {n.kind for n in reading.report.notices}
+
+
 def test_command_writes_json_and_report(tmp_path):
     pdf = Edital()
     pdf.add_page()

@@ -8,3 +8,4 @@ samples
 **/.pytest_cache
 **/.venv
 frontend/src/api/schema.d.ts
+frontend/public/pdfjs

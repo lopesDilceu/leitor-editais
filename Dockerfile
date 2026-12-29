@@ -14,7 +14,7 @@ COPY backend/requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
 COPY backend/pytest.ini ./
 COPY backend/tests ./tests
-RUN python -m pytest
+RUN python -m pytest -n 4
 
 FROM python-base AS openapi
 RUN python -m app.export_openapi > /openapi.json
@@ -25,7 +25,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend ./
 COPY --from=openapi /openapi.json /tmp/openapi.json
-RUN npx openapi-typescript /tmp/openapi.json -o src/api/schema.d.ts && npm run build
+RUN npx openapi-typescript /tmp/openapi.json -o src/api/schema.d.ts && npm test && npm run build
 
 FROM python-base AS final
 RUN useradd --uid 1000 --user-group --no-create-home app \

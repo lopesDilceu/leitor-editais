@@ -65,7 +65,7 @@ class PageFidelity(BaseModel):
 class Notice(BaseModel):
     """Algo que o leitor não resolveu sozinho e o usuário deve poder conferir."""
 
-    kind: Literal["numbering", "image", "ocr", "blank_page", "link"]
+    kind: Literal["numbering", "image", "ocr", "blank_page", "link", "damaged"]
     page: int | None = None
     message: str
 

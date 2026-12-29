@@ -4,6 +4,7 @@ import sys
 import tempfile
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import pdfplumber
@@ -24,7 +25,21 @@ Progress = Callable[[str, int, int], None]
 SCAN_MAX_CHARS = 300
 
 
-def _check(path: Path) -> None:
+@dataclass(frozen=True)
+class PdfInfo:
+    page_count: int
+    # A estrutura do arquivo estava quebrada e foi reconstruída.
+    damaged: bool
+
+
+def _ends_properly(path: Path) -> bool:
+    with path.open("rb") as file:
+        file.seek(max(0, path.stat().st_size - 2048))
+        return b"%%EOF" in file.read()
+
+
+def inspect_pdf(path: Path) -> PdfInfo:
+    """Confere se o PDF pode ser lido; levanta ReadingError com o motivo."""
     with path.open("rb") as file:
         if b"%PDF-" not in file.read(1024):
             raise ReadingError("O arquivo não é um PDF.")
@@ -32,6 +47,11 @@ def _check(path: Path) -> None:
         with pikepdf.open(path) as pdf:
             if not pdf.pages:
                 raise ReadingError("O PDF não tem páginas.")
+            # O pikepdf conserta o arquivo calado, mesmo que faltem páginas.
+            damaged = any("damaged" in str(w) or "reconstruct" in str(w) for w in pdf.get_warnings())
+            if damaged and not _ends_properly(path):
+                raise ReadingError("O PDF está incompleto, falta o final. Baixe o arquivo de novo.")
+            return PdfInfo(len(pdf.pages), damaged)
     except pikepdf.PasswordError as error:
         raise ReadingError("O PDF tem senha. Envie uma cópia sem senha.") from error
     except pikepdf.PdfError as error:
@@ -122,9 +142,21 @@ def _image_notices(images: list[list[tuple[int, int, int, int]]], sizes) -> list
 
 def read_pdf(path: Path, filename: str | None = None, progress: Progress | None = None) -> Reading:
     progress = progress or (lambda stage, done, total: None)
-    _check(path)
+    info = inspect_pdf(path)
     notices: list[Notice] = []
     with tempfile.TemporaryDirectory() as temporary:
+        original = path
+        if info.damaged:
+            notices.append(
+                Notice(
+                    kind="damaged",
+                    message="O arquivo está danificado e foi recuperado. Pode faltar conteúdo: "
+                    "compare com o edital publicado ou baixe o arquivo de novo.",
+                )
+            )
+            path = Path(temporary) / "repaired.pdf"
+            with pikepdf.open(original) as pdf:
+                pdf.save(path)
         source = path
         raw = _raw_texts(path)
         total = len(raw)
@@ -184,8 +216,8 @@ def read_pdf(path: Path, filename: str | None = None, progress: Progress | None 
     raw_chars = sum(p.raw_chars for p in fidelity)
     lost_chars = sum(p.lost_chars for p in fidelity)
     return Reading(
-        filename=filename or path.name,
-        sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        filename=filename or original.name,
+        sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
         pages=pages,
         blocks=blocks,
         report=FidelityReport(

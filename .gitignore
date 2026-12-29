@@ -12,3 +12,4 @@ frontend/src/api/schema.d.ts
 __pycache__/
 .pytest_cache/
 .venv/
+frontend/public/pdfjs/

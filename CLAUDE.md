@@ -11,7 +11,7 @@ Na dúvida, mostrar o texto original em vez de adivinhar.
 - Subir: `docker compose up --build -d --wait`
 - Testes do backend: `docker build --target test .` (para rodar de novo sem mudanças, `--no-cache-filter test`)
 - Ler um PDF: `./read-edital samples/x.pdf` (com o container no ar; grava em `data/readings/`)
-- Tipos e build do frontend: `docker build --target frontend .`
+- Testes, tipos e build do frontend: `docker build --target frontend .`
 - Frontend com recarga: com o container no ar na porta 8000, `cd frontend && npm install && npm run gen:api && npm run dev`
 
 ## Fases
@@ -40,6 +40,16 @@ e esperar o OK do usuário.
   sai da tabela unida, mas continua no fragmento.
 - No OCR, o que o Tesseract não vê não aparece como perda; por isso toda página lida assim
   gera aviso. Tabelas escaneadas viram linhas de texto.
+- Cada PDF é lido em um processo filho (`app/worker.py`): a API não trava e um PDF defeituoso
+  não derruba o servidor. Job interrompido por reinício é retomado uma vez; na segunda, falha.
+- O `Reading` fica como JSON em `documents.reading`. O PDF fica em `data/pdfs/<sha256>.pdf`.
+- As tabelas do banco são criadas com `create_all`, sem migrações: mudar uma tabela que já
+  existe exige escrever a alteração à mão.
+- Na interface, fonte com serifa é texto do edital e sem serifa é texto do app; amarelo
+  (`marker`) só marca trecho de origem ou resultado de busca. Cores em `src/index.css`.
+- O trecho aberto no PDF fica no endereço (`?page=3&block=b0041`).
+- `frontend/public/pdfjs` é copiado do `pdfjs-dist` no build; sem os decodificadores dali,
+  páginas escaneadas podem aparecer em branco.
 - SQLite em modo WAL, para a API ler enquanto o worker grava.
 
 ## Regras
